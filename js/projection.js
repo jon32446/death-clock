@@ -40,10 +40,9 @@ export function project(inputs, monthlyWithdraw) {
     values.push(Math.max(0, potNominal) * deflator);
   }
 
-  // Drawdown phase – single simulation path; perpetual is detected post-hoc
+  // Drawdown phase. deathAge/deathYears stay null if the money outlasts MAX_AGE.
   let deathAge    = null;
   let deathYears  = null;
-  let trueNever   = false;
   let monthsRetired = 0;
   let monthsFunded  = null; // months of withdrawals the pot covered (fractional for a partial last month)
 
@@ -75,12 +74,6 @@ export function project(inputs, monthlyWithdraw) {
     }
   }
 
-  // If assets never hit zero by MAX_AGE, treat as perpetual
-  if (deathAge === null) {
-    trueNever  = true;
-    // deathAge and deathYears stay null → "never"
-  }
-
   // Stats
   const potAtRetirement = values[retirementIdx];
 
@@ -91,5 +84,5 @@ export function project(inputs, monthlyWithdraw) {
     if (peak === null || values[i] > peak) { peak = values[i]; peakAge = ages[i]; }
   }
 
-  return { ages, values, potAtRetirement, peak, peakAge, deathAge, deathYears, monthsFunded, trueNever, retirementIdx };
+  return { ages, values, potAtRetirement, peak, peakAge, deathAge, deathYears, monthsFunded, retirementIdx };
 }

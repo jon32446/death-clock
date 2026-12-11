@@ -80,16 +80,14 @@ test('higher withdrawal runs out strictly earlier', () => {
   assert.ok(high.deathAge < low.deathAge, `low=${low.deathAge} high=${high.deathAge}`);
 });
 
-test('perpetual fund: monthly growth exceeds withdrawal -> never runs out', () => {
+test('perpetual fund: monthly growth exceeds withdrawal -> never runs out (deathAge null)', () => {
   // R200k at 6% = R1,000/mo interest; withdraw R800/mo.
   const r = project(inputs({ currentAssets: 200000, growthPost: 6 }), 800);
-  assert.equal(r.trueNever, true);
   assert.equal(r.deathAge, null);
 });
 
 test('zero withdrawal: any positive fund is perpetual', () => {
   const r = project(inputs({ currentAge: 40, currentAssets: 500000, inflation: 5 }), 0);
-  assert.equal(r.trueNever, true);
   assert.equal(r.deathAge, null);
 });
 

@@ -6,15 +6,16 @@ import { fmtCurrency, fmtShort } from './format.js';
 import { MAX_AGE } from './projection.js';
 
 function scenarioSummary(result, monthlyWithdraw, adjLabel, retirementAge) {
-  const { trueNever, deathAge, deathYears, peak, peakAge } = result;
-  const yearsFunded = trueNever ? `${MAX_AGE - retirementAge}+ yrs` : `${deathYears} yrs`;
+  const { deathAge, deathYears, peak, peakAge } = result;
+  const outlasts = deathAge === null; // money lasts past MAX_AGE
+  const yearsFunded = outlasts ? `${MAX_AGE - retirementAge}+ yrs` : `${deathYears} yrs`;
   return {
     statYears: yearsFunded,
     withdraw:  fmtCurrency(monthlyWithdraw) + '/mo',
     peak:      peak !== null ? fmtShort(peak) + adjLabel : '–',
     peakAge:   peakAge !== null ? `age ${peakAge}` : '–',
-    death:      trueNever ? `${MAX_AGE}+` : `age ${deathAge}`,
-    deathClass: trueNever ? 'sr-val fine' : 'sr-val dead',
+    death:      outlasts ? `${MAX_AGE}+` : `age ${deathAge}`,
+    deathClass: outlasts ? 'sr-val fine' : 'sr-val dead',
     retYears:   yearsFunded,
   };
 }
