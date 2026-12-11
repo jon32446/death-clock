@@ -34,6 +34,11 @@ test('page defaults: A lasts past MAX_AGE, B runs out at 91', () => {
   assert.equal(s.B.retYears, '26 yrs');
 });
 
+test('pot label follows retirement age', () => {
+  assert.equal(summarise(defaults).s.potLabel, 'Projected pot at 65');
+  assert.equal(summarise({ ...defaults, retirementAge: 60 }).s.potLabel, 'Projected pot at 60');
+});
+
 test('perpetual scenario: years funded is years past retirement, not an age', () => {
   const { s } = summarise(defaults); // A never runs out; retirement at 65, MAX_AGE 110
   assert.equal(s.A.statYears, '45+ yrs');

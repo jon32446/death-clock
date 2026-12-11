@@ -36,6 +36,7 @@ function renderScenario(key, s) {
 
 function render(summary) {
   $('statYearsLeft').textContent = summary.yearsLeft;
+  $('statPotLabel').textContent = summary.potLabel;
   $('statPotAtRetirement').textContent = summary.pot;
   $('statPotSub').textContent = summary.potSub;
   renderScenario('A', summary.A);

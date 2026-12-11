@@ -24,6 +24,7 @@ export function buildSummary(inputs, A, B) {
   const potVal = A.potAtRetirement;
   return {
     yearsLeft: `${inputs.retirementAge - inputs.currentAge} yrs`,
+    potLabel:  `Projected pot at ${inputs.retirementAge}`,
     pot:       potVal !== null ? fmtShort(potVal) : '–',
     potSub:    inputs.inflationAdj ? "today's money" : 'nominal',
     A: scenarioSummary(A, inputs.withdrawA, adjLabel, inputs.retirementAge),
