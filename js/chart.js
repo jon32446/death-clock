@@ -6,13 +6,22 @@ import { fmtCurrency, fmtShort } from './format.js';
 
 let chart = null;
 
-export function initChart(canvas, labels, dataA, dataB, currentAge, retirementAge) {
-  if (chart) chart.destroy();
+// Convert labels+data arrays into {x, y} point objects for a linear x-axis.
+// This ensures Chart.js plots by actual age value, not category index.
+function toPoints(lbls, vals) {
+  return lbls.map((age, i) => ({ x: age, y: vals[i] }));
+}
 
-  // Convert labels+data arrays into {x, y} point objects for a linear x-axis.
-  // This ensures Chart.js plots by actual age value, not category index.
-  function toPoints(lbls, vals) {
-    return lbls.map((age, i) => ({ x: age, y: vals[i] }));
+// Create the chart on first call; afterwards update it in place so typing
+// in an input animates the lines instead of rebuilding the whole chart.
+export function renderChart(canvas, labels, dataA, dataB, currentAge, retirementAge) {
+  if (chart) {
+    chart.data.datasets[0].data = toPoints(labels, dataA);
+    chart.data.datasets[1].data = toPoints(labels, dataB);
+    chart.options.scales.x.min = currentAge;
+    chart.options.retirementAge = retirementAge;
+    chart.update();
+    return;
   }
 
   chart = new Chart(canvas.getContext('2d'), {

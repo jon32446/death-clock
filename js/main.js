@@ -2,7 +2,7 @@
 
 import { project } from './projection.js';
 import { buildSummary, buildChartSeries } from './summary.js';
-import { initChart } from './chart.js';
+import { renderChart } from './chart.js';
 import { validateInputs, roundAges, parseField } from './inputs.js';
 
 const $ = id => document.getElementById(id);
@@ -75,7 +75,7 @@ function calculate() {
   render(buildSummary(inputs, A, B));
 
   const { ages, dataA, dataB } = buildChartSeries(A, B);
-  initChart(canvas, ages, dataA, dataB, inputs.currentAge, inputs.retirementAge);
+  renderChart(canvas, ages, dataA, dataB, inputs.currentAge, inputs.retirementAge);
 }
 
 // ── Toggle badge ──────────────────────────────────────────────────────
