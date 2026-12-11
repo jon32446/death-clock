@@ -63,11 +63,15 @@ test('inflation adjustment: real value at retirement <= nominal', () => {
   assert.ok(real <= nominal + 1, `real=${real} nominal=${nominal}`);
 });
 
-test('higher withdrawal runs out earlier (or no later)', () => {
+test('higher withdrawal runs out strictly earlier', () => {
   const b = inputs({ currentAge: 40, currentAssets: 1000000, monthlyContrib: 5000, growthPre: 8, growthPost: 5, inflation: 5 });
-  const low = project(b, 15000).deathAge ?? Infinity;
-  const high = project(b, 40000).deathAge ?? Infinity;
-  assert.ok(high <= low, `low=${low} high=${high}`);
+  const low = project(b, 15000);
+  const high = project(b, 40000);
+  // Both must actually run out, otherwise the comparison proves nothing.
+  assert.notEqual(low.deathAge, null, 'low withdrawal should run out before MAX_AGE');
+  assert.notEqual(high.deathAge, null, 'high withdrawal should run out before MAX_AGE');
+  assert.ok(high.monthsFunded < low.monthsFunded, `low=${low.monthsFunded} high=${high.monthsFunded}`);
+  assert.ok(high.deathAge < low.deathAge, `low=${low.deathAge} high=${high.deathAge}`);
 });
 
 test('perpetual fund: monthly growth exceeds withdrawal -> never runs out', () => {
