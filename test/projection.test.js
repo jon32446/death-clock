@@ -83,16 +83,27 @@ test('zero withdrawal: any positive fund is perpetual', () => {
   assert.equal(r.deathAge, null);
 });
 
-test("withdrawals are in today's money, inflated from current age", () => {
-  // 55 -> 65, 0% growth, 5% inflation: first withdrawal is W x 1.05^10 nominal.
-  // Year-1 total = W x 1.05^10 x sum(1.05^(m/12), m=0..11) ≈ 12.27 x first withdrawal,
-  // so a 12.0x pot runs out just before 66 and a 12.5x pot just after.
+test("withdrawals are in today's money and rise once a year", () => {
+  // 55 -> 65, 0% growth, 5% inflation. Year 1 of retirement: 12 withdrawals of
+  // first = W x 1.05^10 (today's W inflated to 65). Year 2: 12 of first x 1.05.
   const W = 10000;
-  const firstNominal = W * Math.pow(1.05, 10);
-  const deathWithPot = multiple =>
-    project(inputs({ currentAge: 55, currentAssets: multiple * firstNominal, inflation: 5 }), W).deathAge;
-  assert.equal(deathWithPot(12.0), 65);
-  assert.equal(deathWithPot(12.5), 66);
+  const first = W * Math.pow(1.05, 10);
+  const withPot = multiple =>
+    project(inputs({ currentAge: 55, currentAssets: multiple * first, inflation: 5 }), W);
+
+  // 12 x first covers exactly year 1 (no mid-year increase).
+  const flat = withPot(12);
+  assertClose(flat.monthsFunded, 12, 1e-9);
+  assert.equal(flat.deathAge, 66);
+
+  // 18 x first: 12 months, then 6 / 1.05 months at the year-2 rate.
+  assertClose(withPot(18).monthsFunded, 12 + 6 / 1.05, 1e-9);
+});
+
+test('contributions are in today\'s money and rise once a year', () => {
+  // R1,000/mo, 0% growth, 10% inflation, 2 years: 12 x 1,000 + 12 x 1,100.
+  const r = project(inputs({ currentAge: 63, monthlyContrib: 1000, inflation: 10 }), 0);
+  assertClose(r.potAtRetirement, 12 * 1000 + 12 * 1100, 1e-6);
 });
 
 test('series: one point per year to MAX_AGE, null after money runs out', () => {

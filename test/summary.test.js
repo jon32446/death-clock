@@ -20,7 +20,7 @@ function summarise(inputs) {
 test('page defaults: headline figures', () => {
   const { s } = summarise(defaults);
   assert.equal(s.yearsLeft, '30 yrs');
-  assert.equal(s.pot, 'R10.7M');
+  assert.equal(s.pot, 'R10.5M');
   assert.equal(s.potSub, "today's money");
 });
 

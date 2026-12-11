@@ -26,7 +26,8 @@ export function project(inputs, monthlyWithdraw) {
     ages.push(age);
     values.push(Math.max(0, assets) * deflator);
     for (let m = 0; m < 12; m++) {
-      assets = assets * (1 + rPre / 12) + monthlyContrib * Math.pow(1 + rInf, age - currentAge + m / 12);
+      // Contribution is in today's money and rises with inflation once a year.
+      assets = assets * (1 + rPre / 12) + monthlyContrib * Math.pow(1 + rInf, age - currentAge);
     }
   }
 
@@ -50,8 +51,8 @@ export function project(inputs, monthlyWithdraw) {
     for (let m = 0; m < 12; m++) {
       monthsRetired++;
       // Withdrawal is entered in today's money: inflate from currentAge, not from retirement.
-      // 0-based months, so the first withdrawal is today's amount inflated to retirement exactly.
-      const yearsFromNow = (retirementAge - currentAge) + (monthsRetired - 1) / 12;
+      // It rises once a year; year 1 of retirement is today's amount inflated to retirement.
+      const yearsFromNow = (retirementAge - currentAge) + Math.floor((monthsRetired - 1) / 12);
       const nomWithdraw = monthlyWithdraw * Math.pow(1 + rInf, yearsFromNow);
       const available = assets * (1 + rPost / 12);
       assets = available - nomWithdraw;
