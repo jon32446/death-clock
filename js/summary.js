@@ -3,22 +3,19 @@
 // so everything the user sees (apart from the chart drawing) is testable.
 
 import { fmtCurrency, fmtShort } from './format.js';
+import { MAX_AGE } from './projection.js';
 
-function fmtStatDeath(trueNever, years) {
-  if (trueNever) return '110+';
-  return years !== null ? `${years} yrs` : '110+';
-}
-
-function scenarioSummary(result, monthlyWithdraw, adjLabel) {
+function scenarioSummary(result, monthlyWithdraw, adjLabel, retirementAge) {
   const { trueNever, deathAge, deathYears, peak, peakAge } = result;
+  const yearsFunded = trueNever ? `${MAX_AGE - retirementAge}+ yrs` : `${deathYears} yrs`;
   return {
-    statYears: fmtStatDeath(trueNever, deathYears),
+    statYears: yearsFunded,
     withdraw:  fmtCurrency(monthlyWithdraw) + '/mo',
     peak:      peak !== null ? fmtShort(peak) + adjLabel : '–',
     peakAge:   peakAge !== null ? `age ${peakAge}` : '–',
-    death:      trueNever ? '110+' : (deathAge ? `age ${deathAge}` : '–'),
+    death:      trueNever ? `${MAX_AGE}+` : `age ${deathAge}`,
     deathClass: trueNever ? 'sr-val fine' : 'sr-val dead',
-    retYears:   trueNever ? '110+ yrs' : (deathYears !== null ? `${deathYears} yrs` : '–'),
+    retYears:   yearsFunded,
   };
 }
 
@@ -29,8 +26,8 @@ export function buildSummary(inputs, A, B) {
     yearsLeft: `${inputs.retirementAge - inputs.currentAge} yrs`,
     pot:       potVal !== null ? fmtShort(potVal) : '–',
     potSub:    inputs.inflationAdj ? "today's money" : 'nominal',
-    A: scenarioSummary(A, inputs.withdrawA, adjLabel),
-    B: scenarioSummary(B, inputs.withdrawB, adjLabel),
+    A: scenarioSummary(A, inputs.withdrawA, adjLabel, inputs.retirementAge),
+    B: scenarioSummary(B, inputs.withdrawB, adjLabel, inputs.retirementAge),
   };
 }
 

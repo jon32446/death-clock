@@ -34,6 +34,15 @@ test('page defaults: A lasts past MAX_AGE, B runs out at 91', () => {
   assert.equal(s.B.retYears, '26 yrs');
 });
 
+test('perpetual scenario: years funded is years past retirement, not an age', () => {
+  const { s } = summarise(defaults); // A never runs out; retirement at 65, MAX_AGE 110
+  assert.equal(s.A.statYears, '45+ yrs');
+  assert.equal(s.A.retYears, '45+ yrs');
+  assert.equal(s.A.death, '110+');
+  const { s: s70 } = summarise({ ...defaults, retirementAge: 70 });
+  assert.equal(s70.A.statYears, '40+ yrs');
+});
+
 test('withdrawal and peak labels', () => {
   const { s } = summarise(defaults);
   assert.equal(s.A.withdraw, 'R25 000/mo');
