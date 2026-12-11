@@ -44,6 +44,7 @@ export function project(inputs, monthlyWithdraw) {
   let deathYears  = null;
   let trueNever   = false;
   let monthsRetired = 0;
+  let monthsFunded  = null; // months of withdrawals the pot covered (fractional for a partial last month)
 
   for (let age = retirementAge + 1; age <= MAX_AGE; age++) {
     for (let m = 0; m < 12; m++) {
@@ -52,15 +53,22 @@ export function project(inputs, monthlyWithdraw) {
       // 0-based months, so the first withdrawal is today's amount inflated to retirement exactly.
       const yearsFromNow = (retirementAge - currentAge) + (monthsRetired - 1) / 12;
       const nomWithdraw = monthlyWithdraw * Math.pow(1 + rInf, yearsFromNow);
-      assets = assets * (1 + rPost / 12) - nomWithdraw;
+      const available = assets * (1 + rPost / 12);
+      assets = available - nomWithdraw;
+      if (monthsFunded === null && assets <= 0) {
+        const partial = nomWithdraw > 0 ? Math.max(0, available) / nomWithdraw : 0;
+        monthsFunded = (monthsRetired - 1) + partial;
+      }
     }
     const deflator = inflationAdj ? Math.pow(1 + rInf, -(age - currentAge)) : 1;
     ages.push(age);
     values.push(Math.max(0, assets) * deflator);
 
     if (assets <= 0) {
-      deathAge   = age;
-      deathYears = age - retirementAge;
+      // Round down: report the last whole age the money reached.
+      // The epsilon absorbs float error when the pot lands exactly on a year boundary.
+      deathAge   = Math.floor(retirementAge + monthsFunded / 12 + 1e-9);
+      deathYears = deathAge - retirementAge;
       for (let a = age + 1; a <= MAX_AGE; a++) { ages.push(a); values.push(null); }
       break;
     }
@@ -82,5 +90,5 @@ export function project(inputs, monthlyWithdraw) {
     if (peak === null || values[i] > peak) { peak = values[i]; peakAge = ages[i]; }
   }
 
-  return { ages, values, potAtRetirement, peak, peakAge, deathAge, deathYears, trueNever, retirementIdx };
+  return { ages, values, potAtRetirement, peak, peakAge, deathAge, deathYears, monthsFunded, trueNever, retirementIdx };
 }

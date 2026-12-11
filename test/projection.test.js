@@ -19,6 +19,27 @@ test('zero growth/inflation: R1.2M at R10k/mo runs out at retirement + 10', () =
   assert.equal(r.deathAge, 75);
 });
 
+test('run-out age rounds down: R1.09M at R10k/mo lasts 109 months -> age 74', () => {
+  const r = project(inputs({ currentAssets: 1090000 }), 10000);
+  assertClose(r.monthsFunded, 109, 1e-9);
+  assert.equal(r.deathAge, 74);
+  assert.equal(r.deathYears, 9);
+});
+
+test('run-out age rounds down: partial final month in year 10 -> age 74', () => {
+  // R1.195M covers 119 full months plus half of the 120th: runs out at 74.96.
+  const r = project(inputs({ currentAssets: 1195000 }), 10000);
+  assertClose(r.monthsFunded, 119.5, 1e-9);
+  assert.equal(r.deathAge, 74);
+});
+
+test('empty pot at retirement runs out at retirement age', () => {
+  const r = project(inputs({ currentAssets: 0 }), 10000);
+  assert.equal(r.monthsFunded, 0);
+  assert.equal(r.deathAge, 65);
+  assert.equal(r.deathYears, 0);
+});
+
 test('deathYears === deathAge - retirementAge', () => {
   const r = project(inputs({ currentAssets: 1200000 }), 10000);
   assert.notEqual(r.deathAge, null);
@@ -65,13 +86,13 @@ test('zero withdrawal: any positive fund is perpetual', () => {
 test("withdrawals are in today's money, inflated from current age", () => {
   // 55 -> 65, 0% growth, 5% inflation: first withdrawal is W x 1.05^10 nominal.
   // Year-1 total = W x 1.05^10 x sum(1.05^(m/12), m=0..11) ≈ 12.27 x first withdrawal,
-  // so a 12.0x pot runs out at 66 and a 12.5x pot survives to 67.
+  // so a 12.0x pot runs out just before 66 and a 12.5x pot just after.
   const W = 10000;
   const firstNominal = W * Math.pow(1.05, 10);
   const deathWithPot = multiple =>
     project(inputs({ currentAge: 55, currentAssets: multiple * firstNominal, inflation: 5 }), W).deathAge;
-  assert.equal(deathWithPot(12.0), 66);
-  assert.equal(deathWithPot(12.5), 67);
+  assert.equal(deathWithPot(12.0), 65);
+  assert.equal(deathWithPot(12.5), 66);
 });
 
 test('series: one point per year to MAX_AGE, null after money runs out', () => {

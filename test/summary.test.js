@@ -24,14 +24,14 @@ test('page defaults: headline figures', () => {
   assert.equal(s.potSub, "today's money");
 });
 
-test('page defaults: A lasts past MAX_AGE, B runs out at 91', () => {
+test('page defaults: A lasts past MAX_AGE, B runs out at 90 (90.8, rounded down)', () => {
   const { s } = summarise(defaults);
   assert.equal(s.A.death, '110+');
   assert.equal(s.A.deathClass, 'sr-val fine');
-  assert.equal(s.B.death, 'age 91');
+  assert.equal(s.B.death, 'age 90');
   assert.equal(s.B.deathClass, 'sr-val dead');
-  assert.equal(s.B.statYears, '26 yrs');
-  assert.equal(s.B.retYears, '26 yrs');
+  assert.equal(s.B.statYears, '25 yrs');
+  assert.equal(s.B.retYears, '25 yrs');
 });
 
 test('pot label follows retirement age', () => {
@@ -67,6 +67,6 @@ test('buildChartSeries: shared age axis, values aligned by age', () => {
   assert.deepEqual(ages, A.ages);
   assert.equal(dataA.length, ages.length);
   assert.equal(dataB.length, ages.length);
-  assert.equal(dataB[ages.indexOf(92)], null);
+  assert.equal(dataB[ages.indexOf(92)], null); // ran out at 90.8; chart hits 0 at 91
   assert.equal(dataA[0], A.values[0]);
 });
