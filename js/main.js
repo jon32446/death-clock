@@ -3,7 +3,7 @@
 import { project } from './projection.js';
 import { buildSummary, buildChartSeries } from './summary.js';
 import { initChart } from './chart.js';
-import { validateInputs } from './inputs.js';
+import { validateInputs, roundAges } from './inputs.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('deathChart');
@@ -11,7 +11,7 @@ const resultsEl = document.querySelector('.results');
 
 function readInputs() {
   const get = id => parseFloat($(id).value) || 0;
-  return {
+  return roundAges({
     currentAge:     get('currentAge'),
     retirementAge:  get('retirementAge'),
     currentAssets:  get('currentAssets'),
@@ -22,7 +22,7 @@ function readInputs() {
     inflationAdj:   $('inflationAdj').checked,
     withdrawA:      get('withdrawA'),
     withdrawB:      get('withdrawB'),
-  };
+  });
 }
 
 function renderScenario(key, s) {

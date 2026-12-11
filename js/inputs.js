@@ -7,3 +7,12 @@ export function validateInputs(inputs) {
   }
   return null;
 }
+
+// The projection steps in whole years, so ages must be whole numbers.
+export function roundAges(inputs) {
+  return {
+    ...inputs,
+    currentAge:    Math.round(inputs.currentAge),
+    retirementAge: Math.round(inputs.retirementAge),
+  };
+}
