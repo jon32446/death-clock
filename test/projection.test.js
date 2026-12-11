@@ -56,11 +56,17 @@ test('compound growth: R100k x (1 + 0.1/12)^120', () => {
   assertClose(r.potAtRetirement, 100000 * Math.pow(1 + 0.1 / 12, 120), 5);
 });
 
-test('inflation adjustment: real value at retirement <= nominal', () => {
+test("inflation adjustment: today's-money value = nominal / (1 + inflation)^years", () => {
   const b = inputs({ currentAge: 40, currentAssets: 500000, monthlyContrib: 5000, growthPre: 8, growthPost: 5, inflation: 5 });
-  const nominal = project(b, 20000).potAtRetirement;
-  const real = project({ ...b, inflationAdj: true }, 20000).potAtRetirement;
-  assert.ok(real <= nominal + 1, `real=${real} nominal=${nominal}`);
+  const nominal = project(b, 20000);
+  const real = project({ ...b, inflationAdj: true }, 20000);
+  // At retirement: 25 years of deflation.
+  assertClose(real.potAtRetirement, nominal.potAtRetirement / Math.pow(1.05, 25), 1e-6);
+  // Every charted point, before and after retirement, is deflated from current age.
+  real.ages.forEach((age, i) => {
+    if (nominal.values[i] === null) return assert.equal(real.values[i], null);
+    assertClose(real.values[i], nominal.values[i] / Math.pow(1.05, age - 40), 1e-6, `age ${age}:`);
+  });
 });
 
 test('higher withdrawal runs out strictly earlier', () => {
