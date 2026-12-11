@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { project } from '../js/projection.js';
+import { buildSummary, buildChartSeries } from '../js/summary.js';
+
+const defaults = {
+  currentAge: 35, retirementAge: 65,
+  currentAssets: 500000, monthlyContrib: 10000,
+  growthPre: 10, growthPost: 6, inflation: 5,
+  inflationAdj: true,
+  withdrawA: 25000, withdrawB: 40000,
+};
+
+function summarise(inputs) {
+  const A = project(inputs, inputs.withdrawA);
+  const B = project(inputs, inputs.withdrawB);
+  return { A, B, s: buildSummary(inputs, A, B) };
+}
+
+test('page defaults: headline figures', () => {
+  const { s } = summarise(defaults);
+  assert.equal(s.yearsLeft, '30 yrs');
+  assert.equal(s.pot, 'R10.7M');
+  assert.equal(s.potSub, "today's money");
+});
+
+test('page defaults: A lasts past MAX_AGE, B runs out at 91', () => {
+  const { s } = summarise(defaults);
+  assert.equal(s.A.death, '110+');
+  assert.equal(s.A.deathClass, 'sr-val fine');
+  assert.equal(s.B.death, 'age 91');
+  assert.equal(s.B.deathClass, 'sr-val dead');
+  assert.equal(s.B.statYears, '26 yrs');
+  assert.equal(s.B.retYears, '26 yrs');
+});
+
+test('withdrawal and peak labels', () => {
+  const { s } = summarise(defaults);
+  assert.equal(s.A.withdraw, 'R25 000/mo');
+  assert.match(s.A.peak, / \(today's R\)$/);
+  assert.match(s.B.peakAge, /^age \d+$/);
+});
+
+test('nominal mode: no "today\'s" suffixes', () => {
+  const { s } = summarise({ ...defaults, inflationAdj: false });
+  assert.equal(s.potSub, 'nominal');
+  assert.doesNotMatch(s.A.peak, /today/);
+});
+
+test('buildChartSeries: shared age axis, values aligned by age', () => {
+  const { A, B } = summarise(defaults);
+  const { ages, dataA, dataB } = buildChartSeries(A, B);
+  assert.deepEqual(ages, A.ages);
+  assert.equal(dataA.length, ages.length);
+  assert.equal(dataB.length, ages.length);
+  assert.equal(dataB[ages.indexOf(92)], null);
+  assert.equal(dataA[0], A.values[0]);
+});

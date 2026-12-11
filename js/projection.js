@@ -1,0 +1,86 @@
+// ── Core projection engine ────────────────────────────────────────────
+// Pure functions only: no DOM, no Chart.js. Safe to import from Node tests.
+
+export const MAX_AGE = 110;
+
+export function project(inputs, monthlyWithdraw) {
+  const {
+    currentAge, retirementAge,
+    currentAssets, monthlyContrib,
+    growthPre, growthPost, inflation,
+    inflationAdj
+  } = inputs;
+
+  const rPre  = growthPre  / 100;
+  const rPost = growthPost / 100;
+  const rInf  = inflation  / 100;
+
+  const ages   = [];
+  const values = [];
+
+  let assets = currentAssets;
+
+  // Accumulation phase – monthly compounding
+  for (let age = currentAge; age < retirementAge; age++) {
+    const deflator = inflationAdj ? Math.pow(1 + rInf, -(age - currentAge)) : 1;
+    ages.push(age);
+    values.push(Math.max(0, assets) * deflator);
+    for (let m = 0; m < 12; m++) {
+      assets = assets * (1 + rPre / 12) + monthlyContrib * Math.pow(1 + rInf, age - currentAge + m / 12);
+    }
+  }
+
+  // Record retirement value
+  const retirementIdx = ages.length;
+  const potNominal = assets;
+  {
+    const deflator = inflationAdj ? Math.pow(1 + rInf, -(retirementAge - currentAge)) : 1;
+    ages.push(retirementAge);
+    values.push(Math.max(0, potNominal) * deflator);
+  }
+
+  // Drawdown phase – single simulation path; perpetual is detected post-hoc
+  let deathAge    = null;
+  let deathYears  = null;
+  let trueNever   = false;
+  let monthsRetired = 0;
+
+  for (let age = retirementAge + 1; age <= MAX_AGE; age++) {
+    for (let m = 0; m < 12; m++) {
+      monthsRetired++;
+      // Withdrawal is entered in today's money: inflate from currentAge, not from retirement.
+      // 0-based months, so the first withdrawal is today's amount inflated to retirement exactly.
+      const yearsFromNow = (retirementAge - currentAge) + (monthsRetired - 1) / 12;
+      const nomWithdraw = monthlyWithdraw * Math.pow(1 + rInf, yearsFromNow);
+      assets = assets * (1 + rPost / 12) - nomWithdraw;
+    }
+    const deflator = inflationAdj ? Math.pow(1 + rInf, -(age - currentAge)) : 1;
+    ages.push(age);
+    values.push(Math.max(0, assets) * deflator);
+
+    if (assets <= 0) {
+      deathAge   = age;
+      deathYears = age - retirementAge;
+      for (let a = age + 1; a <= MAX_AGE; a++) { ages.push(a); values.push(null); }
+      break;
+    }
+  }
+
+  // If assets never hit zero by MAX_AGE, treat as perpetual
+  if (deathAge === null) {
+    trueNever  = true;
+    // deathAge and deathYears stay null → "never"
+  }
+
+  // Stats
+  const potAtRetirement = values[retirementIdx];
+
+  // Peak after retirement
+  let peak = null, peakAge = null;
+  for (let i = retirementIdx; i < ages.length; i++) {
+    if (values[i] === null) break;
+    if (peak === null || values[i] > peak) { peak = values[i]; peakAge = ages[i]; }
+  }
+
+  return { ages, values, potAtRetirement, peak, peakAge, deathAge, deathYears, trueNever, retirementIdx };
+}
