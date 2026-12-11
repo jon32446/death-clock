@@ -76,7 +76,6 @@ export function renderChart(canvas, labels, dataA, dataB, currentAge, retirement
             }
           }
         },
-        annotation: {}
       },
       scales: {
         x: {
