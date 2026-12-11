@@ -31,6 +31,7 @@ npm test               # Node's built-in test runner (Node 18+)
 | `js/projection.js` | Projection engine (pure) |
 | `js/format.js` | Currency formatting (pure) |
 | `js/summary.js` | Results → display text, chart series (pure) |
+| `js/inputs.js` | Input parsing, clamping and validation (pure) |
 | `js/chart.js` | Chart.js rendering |
 | `js/main.js` | Reads inputs, renders to the DOM |
 | `server.js` | Zero-dependency static server for `npm start` |
