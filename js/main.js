@@ -3,9 +3,11 @@
 import { project } from './projection.js';
 import { buildSummary, buildChartSeries } from './summary.js';
 import { initChart } from './chart.js';
+import { validateInputs } from './inputs.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('deathChart');
+const resultsEl = document.querySelector('.results');
 
 function readInputs() {
   const get = id => parseFloat($(id).value) || 0;
@@ -45,7 +47,14 @@ function render(summary) {
 
 function calculate() {
   const inputs = readInputs();
-  if (inputs.retirementAge <= inputs.currentAge) return;
+
+  // On invalid input, keep the last results but dim them and say why.
+  const error = validateInputs(inputs);
+  $('ageError').textContent = error ?? '';
+  $('ageError').hidden = !error;
+  $('retirementAge').classList.toggle('invalid', Boolean(error));
+  resultsEl.classList.toggle('stale', Boolean(error));
+  if (error) return;
 
   const A = project(inputs, inputs.withdrawA);
   const B = project(inputs, inputs.withdrawB);

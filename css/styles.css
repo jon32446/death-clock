@@ -104,6 +104,13 @@ header .subtitle {
 .field input[type="number"]::-webkit-outer-spin-button,
 .field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .field input[type="number"]:focus { border-color: var(--accent); }
+.field input[type="number"].invalid { border-color: var(--danger); }
+
+.field-error {
+  color: var(--danger);
+  font-size: 11px;
+  margin-top: 5px;
+}
 
 .input-prefix {
   position: relative;
@@ -194,7 +201,10 @@ header .subtitle {
   display: flex;
   flex-direction: column;
   gap: 24px;
+  transition: opacity 0.2s;
 }
+/* inputs are invalid: results on screen no longer match them */
+.results.stale { opacity: 0.3; }
 
 /* stat cards */
 .stat-grid {
