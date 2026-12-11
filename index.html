@@ -398,7 +398,7 @@
     </div>
 
     <div>
-      <div class="section-label">Withdrawal scenarios</div>
+      <div class="section-label">Withdrawal scenarios <span style="font-size:9px;">(today's money)</span></div>
       <div class="scenario-row">
         <div>
           <div class="scenario-tag tag-a">Scenario A</div>
@@ -723,8 +723,10 @@ function project(inputs, monthlyWithdraw) {
   for (let age = retirementAge + 1; age <= MAX_AGE; age++) {
     for (let m = 0; m < 12; m++) {
       monthsRetired++;
-      const yearsRetired = (monthsRetired - 1) / 12; // 0-based: first withdrawal = user-specified amount, un-inflated
-      const nomWithdraw = monthlyWithdraw * Math.pow(1 + rInf, yearsRetired);
+      // Withdrawal is entered in today's money: inflate from currentAge, not from retirement.
+      // 0-based months, so the first withdrawal is today's amount inflated to retirement exactly.
+      const yearsFromNow = (retirementAge - currentAge) + (monthsRetired - 1) / 12;
+      const nomWithdraw = monthlyWithdraw * Math.pow(1 + rInf, yearsFromNow);
       assets = assets * (1 + rPost / 12) - nomWithdraw;
     }
     const deflator = inflationAdj ? Math.pow(1 + rInf, -(age - currentAge)) : 1;
@@ -1017,6 +1019,28 @@ function runTests() {
     var r = project(inputs, 0);
     var pass = r.trueNever === true && r.deathAge === null;
     return { pass: pass, detail: 'trueNever=' + r.trueNever + ', deathAge=' + r.deathAge };
+  });
+
+  // T9 – Withdrawals are in today's money, inflated from currentAge (not from retirement).
+  // 55 -> 65, 0% growth, 5% inflation. First withdrawal must be W x 1.05^10 nominal.
+  // Year-1 withdrawals total W x 1.05^10 x sum(1.05^(m/12), m=0..11) = W x 1.05^10 x 12.27,
+  // so a pot of 12.0x (W x 1.05^10) runs out at 66, and a pot of 12.5x survives to 67.
+  // (If withdrawals were only inflated from retirement, the 12.0x pot would survive past 66.)
+  test("T9 - Withdrawal in today's money: inflated from current age", function() {
+    var W = 10000;
+    var firstNominal = W * Math.pow(1.05, 10);
+    function deathWithPot(multiple) {
+      return project({
+        currentAge: 55, retirementAge: 65,
+        currentAssets: multiple * firstNominal, monthlyContrib: 0,
+        growthPre: 0, growthPost: 0, inflation: 5,
+        inflationAdj: false,
+      }, W).deathAge;
+    }
+    var short = deathWithPot(12.0);
+    var enough = deathWithPot(12.5);
+    var pass = short === 66 && enough === 67;
+    return { pass: pass, detail: '12.0x pot death=' + short + ' (expected 66), 12.5x pot death=' + enough + ' (expected 67)' };
   });
 
   // Report
