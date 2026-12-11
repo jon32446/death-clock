@@ -3,14 +3,27 @@
 import { project } from './projection.js';
 import { buildSummary, buildChartSeries } from './summary.js';
 import { initChart } from './chart.js';
-import { validateInputs, roundAges } from './inputs.js';
+import { validateInputs, roundAges, parseField } from './inputs.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('deathChart');
 const resultsEl = document.querySelector('.results');
 
+// Last valid value per field, so clearing a field doesn't turn it into 0.
+const lastValid = {};
+
+function readField(id) {
+  const el = $(id);
+  const fallback = lastValid[id] ?? (parseFloat(el.defaultValue) || 0);
+  const { value, outOfRange } = parseField(el.value, el.min, el.max, fallback);
+  lastValid[id] = value;
+  el.classList.toggle('out-of-range', outOfRange);
+  el.title = outOfRange ? `Allowed range: ${el.min || '–'} to ${el.max || '–'}` : '';
+  return value;
+}
+
 function readInputs() {
-  const get = id => parseFloat($(id).value) || 0;
+  const get = readField;
   return roundAges({
     currentAge:     get('currentAge'),
     retirementAge:  get('retirementAge'),
