@@ -78,7 +78,7 @@ export function initChart(canvas, labels, dataA, dataB, currentAge, retirementAg
           ticks: {
             color: '#5a5f6e',
             font: { family: "'Space Mono', monospace", size: 10 },
-            maxTicksLimit: 15,
+            maxTicksLimit: 20, // (MAX_AGE - 18) / stepSize ≈ 19 ticks at most; a lower limit makes Chart.js drop stepSize
             stepSize: 5,
             precision: 0,
             callback: val => Number.isInteger(val) ? val : ''
